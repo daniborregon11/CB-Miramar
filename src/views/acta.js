@@ -2,7 +2,7 @@
 import { MAX_CONVOCADOS, rosterLimit } from "../logic/roster.js";
 import { nuevo } from "../ui/nuevo.js";
 import { QL } from "../logic/constants.js";
-import { EF, EF_LBL, draftTotals, rowPts } from "../logic/edit.js";
+import { EF, EF_LBL, draftQuarterSum, draftTotals, rowPts } from "../logic/edit.js";
 import { byNum, esc, short } from "../logic/format.js";
 import { S, U, player } from "../state.js";
 
@@ -19,7 +19,10 @@ export function viewEditGame(g){
     '<label for="ed-date">Fecha<input id="ed-date" type="date" data-ed="date" value="'+esc(d.date)+'"></label>'+
     '<label for="ed-place">Lugar<select id="ed-place" data-ed="place"><option'+(d.place==="Local"?" selected":"")+'>Local</option><option'+(d.place==="Visitante"?" selected":"")+'>Visitante</option></select></label></div>'+
     '<p class="edscore">Resultado: <b id="ed-us">'+t.us+'</b> – <b id="ed-op">'+t.op+'</b></p></section>'+
-    '<section class="card"><h2>Puntos del rival por cuarto</h2><div class="qedit">';
+    '<section class="card"><h2 data-proto="Puntos del rival por cuarto">Puntos por cuarto</h2>'+
+    '<div'+nuevo(true,"cuartos")+'><p class="qlbl">'+esc(S.team)+'</p><div class="qedit">';
+  for(var qu=1;qu<=d.nq;qu++) h += '<label for="ed-u'+qu+'">'+QL[qu-1]+'<input id="ed-u'+qu+'" type="number" inputmode="numeric" min="0" data-ed="us:'+qu+'" value="'+esc(d.us[qu])+'"></label>';
+  h += '</div>'+quarterSumLine(d)+'<p class="qlbl">'+esc(d.rival)+'</p></div><div class="qedit">';
   for(var q=1;q<=d.nq;q++) h += '<label for="ed-q'+q+'">'+QL[q-1]+'<input id="ed-q'+q+'" type="number" inputmode="numeric" min="0" data-ed="opp:'+q+'" value="'+esc(d.opp[q])+'"></label>';
   h += '</div>'+(d.nq<5 ? '<button class="btn sm" type="button" data-do="edit-addq">Añadir prórroga</button>' : '')+'</section></div>';
   h += '<section class="card"><h2>Estadísticas de los jugadores</h2><p class="muted small">Los puntos se calculan solos a partir de los tiros. Deja los minutos en blanco si no los sabes.<span'+nuevo(true,"min")+'> Escribe minutos y segundos seguidos (2232 → 22:32): los dos puntos se ponen solos.</span></p>'+
@@ -36,4 +39,12 @@ export function viewEditGame(g){
     '</section><p class="err" id="ed-err" role="alert"></p>'+
     '<div class="btns"><button class="btn primary" type="submit">Guardar cambios</button><button class="btn" type="button" data-do="edit-cancel">Salir sin guardar</button></div></form>';
   return h;
+}
+
+/* Línea bajo mis cuartos: cuánto suman frente a los puntos de los jugadores */
+export function quarterSumLine(d){
+  var sc = draftQuarterSum(d), sj = draftTotals(d).us, ok = sc === sj;
+  return '<p id="ed-qsum" class="small qsum'+(ok?'':' mal')+'">'+(ok
+    ? 'Los cuartos suman '+sc+', igual que los puntos de los jugadores.'
+    : 'Los cuartos suman <b>'+sc+'</b> y los jugadores, <b>'+sj+'</b>.'+(d.usTouched ? ' Tienen que coincidir para guardar.' : ' (Incluye correcciones hechas en el acta sin cuarto.)'))+'</p>';
 }

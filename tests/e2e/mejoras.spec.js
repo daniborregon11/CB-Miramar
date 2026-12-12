@@ -180,3 +180,71 @@ test("minutos con segundos: se escriben en el acta (22:32, 18.05) y se ven como 
   await expect(page.locator(".tile", { hasText: "Minutos por partido" }).locator("b")).toHaveText("22:32");
   await expect(page.locator("main table").last().locator("tbody tr").first()).toContainText("22:32");
 });
+
+test("acta: mis puntos por cuarto se pueden cambiar si suman lo mismo que los jugadores", async ({ page }) => {
+  await page.click('[data-do="finish"]'); await page.click('[data-do="modal-ok"]');
+  const cuarto = q => page.locator("#ed-u" + q);
+  const valores = async () => Promise.all([1, 2, 3, 4].map(async q => Number(await cuarto(q).inputValue())));
+  const antes = await valores();
+  const total = antes.reduce((a, b) => a + b, 0);
+  await expect(page.locator("#ed-qsum")).toContainText("Los cuartos suman " + total + ", igual que los puntos de los jugadores");
+  // pasar 2 puntos del 1C al 2C: sigue cuadrando
+  await cuarto(1).fill(String(antes[0] - 2));
+  await expect(page.locator("#ed-qsum")).toHaveClass(/\bmal\b/);
+  await expect(page.locator("#ed-qsum")).toContainText("Tienen que coincidir para guardar");
+  await page.locator('#f-edit button[type="submit"]').last().click();
+  await expect(page.locator("#ed-err")).toContainText("Los cuartos de CB Miramar suman " + (total - 2) + " y los puntos de los jugadores, " + total);
+  await cuarto(2).fill(String(antes[1] + 2));
+  await expect(page.locator("#ed-qsum")).not.toHaveClass(/\bmal\b/);
+  await page.locator('#f-edit button[type="submit"]').last().click();
+  // la ficha muestra los cuartos nuevos y el mismo total, sin columna de correcciones
+  const parciales = page.locator("table.qt tbody tr").first();
+  const celdas = await parciales.locator("td").allTextContents();
+  expect(celdas.slice(0, 4).map(Number)).toEqual([antes[0] - 2, antes[1] + 2, antes[2], antes[3]]);
+  expect(celdas.at(-1)).toBe(String(total));
+  await expect(page.locator("table.qt thead")).not.toContainText("Correcc.");
+});
+
+test("estadísticas: elegir qué partidos cuentan (últimos 3/5/10, elegir a mano) y se recuerda", async ({ page }) => {
+  // terminar el partido de ejemplo en juego: 7 partidos finalizados
+  await page.click('[data-do="finish"]'); await page.click('[data-do="modal-ok"]');
+  await page.locator('[data-do="edit-cancel"]').first().click();
+  await page.click('.tabbar [data-do="tab:estadisticas"]');
+  const jugados = page.locator(".tile", { hasText: "Partidos jugados" }).locator("b");
+  const info = page.locator(".gsel-info");
+  await expect(info).toContainText("Todos los partidos · 7 de 7 partidos");
+  await expect(jugados).toHaveText("7");
+  await page.click('[data-do="gsel:last3"]');
+  await expect(info).toContainText("Últimos 3 partidos · 3 de 7");
+  await expect(jugados).toHaveText("3");
+  await page.click('[data-do="gsel:last5"]');
+  await expect(jugados).toHaveText("5");
+  await page.click('[data-do="gsel:last10"]');
+  await expect(jugados).toHaveText("7"); // hay menos de 10: todos
+  // Elegir a mano: parte de lo que se veía (7) → quitar dos
+  await page.click('[data-do="gsel:last3"]');
+  await page.click('[data-do="gsel:pick"]');
+  await expect(page.locator('.gpick input[type="checkbox"]')).toHaveCount(7);
+  await expect(page.locator('.gpick input:checked')).toHaveCount(3);
+  await page.locator('.gpick input:checked').first().click(); // la pantalla se repinta al marcar/desmarcar
+  await expect(info).toContainText("2 partidos elegidos · 2 de 7");
+  await expect(jugados).toHaveText("2");
+  await page.click('[data-do="gpick:none"]');
+  await expect(page.locator("main")).toContainText("No hay partidos con esta selección");
+  await page.click('[data-do="gpick:all"]');
+  await expect(jugados).toHaveText("7");
+  await page.locator('.gpick input').nth(0).click();
+  await expect(jugados).toHaveText("6");
+  // se recuerda al cerrar y abrir
+  await page.waitForTimeout(500);
+  await page.reload(); await page.waitForSelector("#app main");
+  await page.click('.tabbar [data-do="tab:estadisticas"]');
+  await expect(info).toContainText("6 partidos elegidos");
+  // también cuenta en jugadores y en el análisis de cada uno
+  await page.click('[data-do="stats:jugadores"]');
+  await expect(page.locator("main h2").filter({ hasText: "Jugadores ·" })).toBeVisible();
+  await page.click('[data-do="gsel:last3"]');
+  await page.locator('[data-do^="player:"]').first().click();
+  await expect(page.locator(".tile", { hasText: /^\d+Partidos$/ }).locator("b")).toHaveText("3");
+  await expect(page.locator(".gsel")).toBeVisible();
+});

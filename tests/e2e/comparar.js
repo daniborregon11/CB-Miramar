@@ -1,5 +1,6 @@
 // Texto de la pantalla para comparar la app con el prototipo, sin los cambios hechos a propósito:
 // - lo añadido en la app va marcado con data-nuevo y se oculta;
+// - un texto cambiado lleva data-proto con el texto del prototipo, que es el que se compara;
 // - los minutos se muestran ahora como mm:ss (22:32): la columna MIN y el recuadro
 //   «Minutos por partido» se dejan fuera en los DOS lados (se comprueban en mejoras.spec.js).
 export function textoComparable(page, { campos = false } = {}) {
@@ -7,6 +8,8 @@ export function textoComparable(page, { campos = false } = {}) {
     const ocultos = [];
     const ocultar = el => { if (el && el.style.display !== "none") { ocultos.push([el, el.style.display]); el.style.display = "none"; } };
     document.querySelectorAll("#app [data-nuevo]").forEach(ocultar);
+    const cambiados = [...document.querySelectorAll("#app [data-proto]")].map(el => [el, el.innerHTML]);
+    cambiados.forEach(([el]) => { el.textContent = el.getAttribute("data-proto"); });
     document.querySelectorAll("#app table").forEach(t => {
       const cab = [...t.querySelectorAll("thead tr:first-child > *")].map(c => c.textContent.trim());
       const i = cab.indexOf("MIN");
@@ -22,6 +25,7 @@ export function textoComparable(page, { campos = false } = {}) {
       t += "\n--toast--\n" + document.getElementById("toast").innerText;
     }
     ocultos.forEach(([el, d]) => { el.style.display = d; });
+    cambiados.forEach(([el, h]) => { el.innerHTML = h; });
     return t;
   }, campos);
 }

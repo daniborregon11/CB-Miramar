@@ -1,11 +1,12 @@
 // Pestaña Estadísticas: equipo, jugadores y análisis individual
+import { SEL_MODES, availableGames, isFiltered, selLabel, selectGames } from "../logic/selection.js";
 import { orebPct } from "../logic/followup.js";
 import { nuevo } from "../ui/nuevo.js";
 import { byNum, esc, f1, fmtMin, fmtV, fpc, fsign, pct, short, shortDate } from "../logic/format.js";
 import { PLAYER_M, TEAM_M, per40, seasonRows } from "../logic/metrics.js";
 import { allEvents, astTo, calc, doneGames, efg, possOf, score, track, tsp } from "../logic/stats.js";
 import { trendInfo } from "../logic/trend.js";
-import { S, U, player } from "../state.js";
+import { S, U, player, statsSel } from "../state.js";
 import { banner } from "../ui/banner.js";
 import { chartSVG } from "../ui/chart.js";
 
@@ -20,24 +21,27 @@ export function metricChips(M, cur, key){
   return '<div class="chips" role="group" aria-label="Dato a analizar">'+Object.keys(M).map(function(k){
     return '<button data-do="'+key+':'+k+'" aria-pressed="'+(cur===k)+'">'+M[k].l+'</button>'; }).join("")+'</div>';
 }
-export function lastVsAvg(pts, m){
+export function lastVsAvg(pts, m, filtrado){
   var ys = pts.map(function(p){return p.y;}).filter(function(v){return v!=null;});
   if(ys.length<4) return "";
   var avg = ys.reduce(function(a,b){return a+b;},0)/ys.length;
   var l3 = ys.slice(-3), a3 = l3.reduce(function(a,b){return a+b;},0)/3;
-  return '<p class="muted small" style="margin:6px 0 0">Últimos 3 partidos: <b class="ink">'+fmtV(Math.round(a3*10)/10,m)+'</b> · Media de la temporada: <b class="ink">'+fmtV(Math.round(avg*10)/10,m)+'</b></p>';
+  return '<p class="muted small" style="margin:6px 0 0">Últimos 3 partidos: <b class="ink">'+fmtV(Math.round(a3*10)/10,m)+'</b> · Media de '+(filtrado?'estos partidos':'la temporada')+': <b class="ink">'+fmtV(Math.round(avg*10)/10,m)+'</b></p>';
 }
 
 /* ---------- Pestaña Estadísticas ---------- */
 export function viewStats(){
   var h = banner();
-  if(U.player){ var pp = player(U.player); if(pp) return h + viewPlayerDetail(pp); U.player=null; }
+  var allDone = doneGames(S.games), sel = statsSel(), elegidos = selectGames(allDone, sel);
+  var selector = allDone.length ? selectorCard(allDone, sel, elegidos.length) : "";
+  if(U.player){ var pp = player(U.player); if(pp) return h + selector + viewPlayerDetail(pp, elegidos); U.player=null; }
   var team = U.stats!=="jugadores";
   h += '<div class="subbar"><div class="seg" role="group" aria-label="Estadísticas de"><button data-do="stats:equipo" aria-pressed="'+team+'">Equipo</button><button data-do="stats:jugadores" aria-pressed="'+(!team)+'">Jugadores</button></div>'+
     (team ? '' : '<div class="seg" role="group" aria-label="Tipo de cifras"><button data-do="season:avg" aria-pressed="'+(U.season==="avg")+'">Promedios</button><button data-do="season:tot" aria-pressed="'+(U.season!=="avg")+'">Totales</button></div>')+'</div>';
-  var done = doneGames(S.games);
-  if(!done.length) return h + '<section class="card"><h2>Estadísticas</h2><p class="muted">Aquí verás las estadísticas cuando termines el primer partido.</p></section>';
-  return h + (team ? viewStatsTeam(done) : viewStatsPlayers(done));
+  if(!allDone.length) return h + '<section class="card"><h2>Estadísticas</h2><p class="muted">Aquí verás las estadísticas cuando termines el primer partido.</p></section>';
+  h = h.replace('<div class="subbar">', selector + '<div class="subbar">');
+  if(!elegidos.length) return h + '<section class="card"'+nuevo(true,"partidos")+'><h2>Sin partidos</h2><p class="muted">No hay partidos con esta selección. Elige otros arriba.</p></section>';
+  return h + (team ? viewStatsTeam(elegidos) : viewStatsPlayers(elegidos));
 }
 
 export function viewStatsTeam(done){
@@ -55,7 +59,7 @@ export function viewStatsTeam(done){
     '<div class="tile"><b>'+fsign((pf-pa)/n,true)+'</b><span>Diferencia media</span></div></div></section>';
   h += '<section class="card"><div class="cardhead"><h2>Evolución · '+M.l+'</h2></div>'+metricChips(TEAM_M, m, "mT")+
     '<div class="trend">'+tr.html+'</div>'+chartSVG(pts, M, tr.fit)+
-    '<p class="muted small" style="margin:4px 0 0">Cada punto es un partido. La línea discontinua es la tendencia.</p>'+lastVsAvg(pts, M)+'</section>';
+    '<p class="muted small" style="margin:4px 0 0">Cada punto es un partido. La línea discontinua es la tendencia.</p>'+lastVsAvg(pts, M, isFiltered(statsSel()))+'</section>';
   function kv(label, val, note){ return '<div class="kv"><span>'+label+(note?'<small>'+note+'</small>':'')+'</span><b>'+val+'</b></div>'; }
   function kvNuevo(label, val, note){ return '<div class="kv" data-nuevo="FR"><span>'+label+(note?'<small>'+note+'</small>':'')+'</span><b>'+val+'</b></div>'; }
   h += '<div class="grid2"><section class="card"><h2>Promedios por partido</h2>'+
@@ -99,7 +103,7 @@ export function viewStatsPlayers(done){
   function f(v,n){ return avg ? f1(v/n) : v; }
   var rows = seasonRows(S.players, done).sort(function(a,b){ return b.s.pts/b.n - a.s.pts/a.n; });
   var head = ["PJ","MIN","PTS","REB","AS","RB","TP","PE","FC","FR","%T2","%T3","%TL","eFG%","TS%","AS/PE","+/-","VAL"];
-  return '<section class="card"><h2>Jugadores · '+(avg?'promedio por partido':'totales de la temporada')+'</h2><p class="muted small">Toca un jugador para ver su análisis y su tendencia.</p><div class="tbl-wrap"><table><thead><tr><th scope="col">Jugador</th>'+
+  return '<section class="card"><h2>Jugadores · '+(avg?'promedio por partido':(isFiltered(statsSel())?'totales de estos partidos':'totales de la temporada'))+'</h2><p class="muted small">Toca un jugador para ver su análisis y su tendencia.</p><div class="tbl-wrap"><table><thead><tr><th scope="col">Jugador</th>'+
     head.map(function(x){ return '<th scope="col"'+nuevo(x==="FR")+'>'+x+'</th>'; }).join("")+'</tr></thead><tbody>'+
     rows.map(function(r){ var s=r.s, n=r.n;
       var pmv = r.pmn ? (avg ? fsign(r.pm/r.pmn,true) : fsign(r.pm)) : "–";
@@ -117,8 +121,8 @@ export function glossary(){
     '<dt>VAL</dt><dd>Valoración: puntos + rebotes + asistencias + robos + tapones<span data-nuevo="FR"> + faltas recibidas</span> − tiros fallados − pérdidas − faltas.</dd></dl></details>';
 }
 
-export function viewPlayerDetail(p){
-  var done = doneGames(S.games).filter(function(g){ return g.roster.indexOf(p.id)>=0; });
+export function viewPlayerDetail(p, elegidos){
+  var done = (elegidos || doneGames(S.games)).filter(function(g){ return g.roster.indexOf(p.id)>=0; });
   var h = '<div class="subbar"><button class="btn" data-do="player-close">← Jugadores</button></div>';
   if(!done.length) return h+'<section class="card"><h2>#'+p.num+' '+esc(p.name)+'</h2><p class="muted">Todavía no ha jugado ningún partido finalizado.</p></section>';
   var r = seasonRows(S.players, done).filter(function(x){ return x.p.id===p.id; })[0], s=r.s, n=r.n;
@@ -137,10 +141,28 @@ export function viewPlayerDetail(p){
     (r.mn>0 ? '<div class="tile"><b>'+f1(40*per40(r,"pts"))+'</b><span>Puntos por 40 minutos</span></div><div class="tile"><b>'+f1(40*per40(r,"reb"))+'</b><span>Rebotes por 40 minutos</span></div>' : '')+'</div></section>';
   h += '<section class="card"><h2>Evolución · '+M.l+'</h2>'+metricChips(PLAYER_M, m, "mP")+
     '<div class="trend">'+tr.html+'</div>'+chartSVG(pts, M, tr.fit)+
-    '<p class="muted small" style="margin:4px 0 0">Cada punto es un partido. La línea discontinua es la tendencia.</p>'+lastVsAvg(pts, M)+'</section>';
+    '<p class="muted small" style="margin:4px 0 0">Cada punto es un partido. La línea discontinua es la tendencia.</p>'+lastVsAvg(pts, M, isFiltered(statsSel()))+'</section>';
   h += '<section class="card"><h2>Partido a partido</h2><div class="tbl-wrap"><table><thead><tr><th scope="col">Partido</th><th>MIN</th><th>PTS</th><th>T2</th><th>T3</th><th>TL</th><th>REB</th><th>AS</th><th>RB</th><th>TP</th><th>PE</th><th>FC</th><th data-nuevo="FR">FR</th><th>+/-</th><th>VAL</th></tr></thead><tbody>'+
     done.slice().reverse().map(function(g){ var t=calc(g.events,p.id), tk=track(g);
       return '<tr><th scope="row"><button class="link plain" data-do="open-h:'+g.id+'">'+shortDate(g.date)+' · '+esc(g.rival)+'</button></th><td>'+(g.min&&g.min[p.id]!=null?fmtMin(g.min[p.id]):"–")+'</td><td class="hi">'+t.pts+'</td><td>'+t.t2m+'/'+t.t2a+'</td><td>'+t.t3m+'/'+t.t3a+'</td><td>'+t.tlm+'/'+t.tla+'</td><td>'+t.reb+'</td><td>'+t.as+'</td><td>'+t.rb+'</td><td>'+t.tp+'</td><td>'+t.pe+'</td><td>'+t.fc+'</td><td data-nuevo="FR">'+t.fr+'</td><td>'+(tk.tracked?fsign(tk.pm[p.id]||0):"–")+'</td><td>'+t.val+'</td></tr>';
     }).join("")+'</tbody></table></div>'+glossary()+'</section>';
   return h;
+}
+
+/* Selector de partidos que cuentan (arriba en Estadísticas) */
+export function selectorCard(allDone, sel, n){
+  var av = availableGames(allDone, sel), hayAmistosos = allDone.some(function(g){ return g.friendly; });
+  var h = '<section class="card gsel"'+nuevo(true,"partidos")+'><div class="gselrow"><span class="gsel-t">Partidos</span>'+
+    '<div class="seg" role="group" aria-label="Partidos que cuentan">'+SEL_MODES.map(function(m){
+      return '<button data-do="gsel:'+m[0]+'" aria-pressed="'+(sel.mode===m[0])+'">'+m[1]+'</button>'; }).join("")+'</div>'+
+    (hayAmistosos || sel.noFriendly ? '<label class="chk" for="gsel-nf"><input type="checkbox" id="gsel-nf" data-gsel="noFriendly"'+(sel.noFriendly?' checked':'')+'> Sin amistosos</label>' : '')+
+    '</div><p class="muted small gsel-info">Viendo: <b class="ink">'+esc(selLabel(sel, n))+'</b> · '+n+' de '+allDone.length+' partidos</p>';
+  if(sel.mode==="pick"){
+    var marcados = Array.isArray(sel.picked) ? sel.picked : av.map(function(g){ return g.id; });
+    h += '<div class="gpick">'+av.slice().reverse().map(function(g){ var s = score(g);
+      return '<label class="chk" for="gp-'+g.id+'"><input type="checkbox" id="gp-'+g.id+'" data-gpick="'+g.id+'"'+(marcados.indexOf(g.id)>=0?' checked':'')+'> '+
+        '<span>'+shortDate(g.date)+' · '+esc(g.rival)+' <span class="muted">'+s.us+'–'+s.op+(g.friendly?' · amistoso':'')+'</span></span></label>';
+    }).join("")+'</div><div class="btns"><button class="btn sm" data-do="gpick:all">Marcar todos</button><button class="btn sm" data-do="gpick:none">Quitar todos</button></div>';
+  }
+  return h + '</section>';
 }

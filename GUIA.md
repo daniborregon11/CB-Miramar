@@ -59,7 +59,12 @@ Si todo está marcado, la app está lista para un partido de verdad.
 - **Si te equivocas:** **Deshacer** en el aviso de abajo, o la **×** en "Últimas acciones". Deshacer un tiro quita también su asistencia o rebote; la × de la asistencia o del rebote quita solo eso.
 - **No hace falta internet** en ningún momento.
 - **Si sale "Hay una versión nueva de la app"** durante el partido, **ignórala** y actualiza después: no se pierde nada.
+- **Cuartos:** en el acta puedes corregir también **tus puntos por cuarto** (por ejemplo, si una canasta cayó en otro cuarto). Tienen que sumar lo mismo que los puntos de los jugadores; la línea de debajo te avisa.
 - **Al acabar:** **Finalizar partido**, apunta los minutos si los tienes y **Guardar cambios**. En los minutos escribe **solo números**: minutos y segundos seguidos (**2231** → 22:31); los dos puntos se ponen solos. Para menos de 10 minutos, empieza por 0 (**0507** → 5:07).
+
+---
+
+**Estadísticas de unos partidos concretos:** arriba en **Estadísticas** elige **Todos, Últimos 3, 5 o 10**, o **Elegir…** para marcar los partidos que quieras. «Sin amistosos» deja fuera los amistosos. La elección se recuerda.
 
 ---
 

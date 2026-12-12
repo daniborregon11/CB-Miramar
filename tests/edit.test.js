@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { makeDraft, validateDraft, applyDraft, draftTotals, rowPts, num } from "../src/logic/edit.js";
+import { makeDraft, validateDraft, applyDraft, draftTotals, draftQuarterSum, rowPts, num } from "../src/logic/edit.js";
 import { calc, score } from "../src/logic/stats.js";
 import { shot, opp, game } from "./helpers.js";
 
@@ -94,6 +94,50 @@ describe("guardar el acta", () => {
     // los minutos antiguos (solo minutos) se ven con :00
     const viejo = base(); viejo.min = { a: 31 };
     expect(makeDraft(viejo).p.a.min).toBe("31:00");
+  });
+
+  it("mis cuartos: el borrador parte de lo anotado y, si no se tocan, todo queda como antes", () => {
+    const g = base(); const d = makeDraft(g);
+    expect(d.us).toEqual({ 1: 2, 2: 3, 3: 0, 4: 0 });
+    expect(d.usTouched).toBe(false);
+    expect(draftQuarterSum(d)).toBe(5);
+    const antes = g.events.length;
+    applyDraft(g, d);
+    expect(g.events.length).toBe(antes);
+  });
+
+  it("mis cuartos: se pueden repartir de otra forma si suman lo mismo que los jugadores", () => {
+    const g = base(); const d = makeDraft(g);
+    d.us = { 1: "0", 2: "5", 3: "0", 4: "0" }; d.usTouched = true;
+    expect(validateDraft(d, player, "CB Miramar")).toBeNull();
+    applyDraft(g, d);
+    expect([1, 2, 3, 4].map(q => score(g, q).us)).toEqual([0, 5, 0, 0]);
+    expect(score(g).us).toBe(5); // el total no cambia: sigue siendo la suma de los jugadores
+    expect(calc(g.events).pts).toBe(5);
+    // y al volver a abrir el acta se ven igual; editar de nuevo no acumula ajustes
+    const d2 = makeDraft(g);
+    expect(d2.us).toEqual({ 1: 0, 2: 5, 3: 0, 4: 0 });
+    d2.us = { 1: 1, 2: 4, 3: 0, 4: 0 }; d2.usTouched = true; applyDraft(g, d2);
+    expect([1, 2].map(q => score(g, q).us)).toEqual([1, 4]);
+    expect(g.events.filter(e => e.a === "USADJ").length).toBeLessThanOrEqual(2);
+  });
+
+  it("mis cuartos: si no suman lo mismo que los jugadores, no deja guardar", () => {
+    const d = makeDraft(base());
+    d.us = { 1: 10, 2: 3, 3: 0, 4: 0 }; d.usTouched = true;
+    expect(validateDraft(d, player, "CB Miramar")).toBe("Los cuartos de CB Miramar suman 13 y los puntos de los jugadores, 5: tienen que coincidir. Revisa los cuartos o las estadísticas de los jugadores.");
+    d.us[1] = "x";
+    expect(validateDraft(d, player, "CB Miramar")).toBe("Revisa los puntos de CB Miramar en el 1C.");
+  });
+
+  it("mis cuartos y estadísticas a la vez: los cuartos deben cuadrar con los puntos nuevos", () => {
+    const g = base(); const d = makeDraft(g);
+    d.p.a.t3m = "1"; d.p.a.t3a = "1"; // +3 puntos en el acta: los jugadores suman 8
+    d.us = { 1: 2, 2: 3, 3: 3, 4: 0 }; d.usTouched = true;
+    expect(validateDraft(d, player, "CB Miramar")).toBeNull();
+    applyDraft(g, d);
+    expect([1, 2, 3, 4].map(q => score(g, q).us)).toEqual([2, 3, 3, 0]);
+    expect(score(g).us).toBe(8);
   });
 
   it("rival vacío conserva el anterior; minutos en blanco no se guardan", () => {

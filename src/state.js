@@ -1,4 +1,5 @@
 // Datos de la app (S), estado de la pantalla (U), cargar y guardar
+import { defaultSel } from "./logic/selection.js";
 import { TABS } from "./logic/constants.js";
 import { seed } from "./logic/sample.js";
 import { openStore } from "./storage/db.js";
@@ -47,6 +48,9 @@ export function save(){
     return false;
   });
 }
+
+/* Partidos que cuentan en Estadísticas (ajuste de este dispositivo) */
+export function statsSel(){ return prefs.statsSel || defaultSel(); }
 
 /* Cambia un ajuste y lo guarda */
 export function setPref(k, v){

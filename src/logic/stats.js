@@ -31,6 +31,9 @@ export function score(g, q){
     var e=g.events[i];
     if(q && e.q!==q) continue;
     if(e.a==="OPP" || e.a==="OPPADJ") op+=e.pts;
+    // USADJ: reparto de mis puntos entre cuartos hecho en el acta. Cambia los parciales,
+    // no el total (el total siempre es la suma de los jugadores).
+    else if(e.a==="USADJ"){ if(q) us+=e.pts; }
     else if(e.a==="ADJ") us += 2*(e.d.t2m||0)+3*(e.d.t3m||0)+(e.d.tlm||0);
     else if(ACT[e.a] && ACT[e.a].pts) us+=ACT[e.a].pts;
   }

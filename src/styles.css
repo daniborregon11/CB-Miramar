@@ -293,3 +293,15 @@ td.hi{color:var(--accent);font-weight:600}
   .tabbar .optbtn{flex:0 0 auto;margin-top:auto;padding:12px 4px calc(14px + env(safe-area-inset-bottom))}
   .optmenu{left:100px;bottom:16px}
 }
+/* Acta: puntos por cuarto de los dos equipos */
+.qlbl{margin:4px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}
+.qsum{margin:-4px 0 12px;color:var(--good)}
+.qsum.mal{color:var(--bad)}
+/* Estadísticas: partidos que cuentan */
+.gsel{padding:12px 14px}
+.gselrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gsel-t{font-family:var(--font-display);font-size:20px;font-weight:700}
+.gsel .seg button{padding:10px 14px}
+.gsel-info{margin:8px 0 0}
+.gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px;margin:10px 0;max-height:280px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px}
+.gpick .chk{font-size:14px}

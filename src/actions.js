@@ -1,4 +1,5 @@
 // Qué pasa al tocar cada botón, enviar formularios o escribir en el acta
+import { availableGames, startPick } from "./logic/selection.js";
 import { askFor, askPlayers, followUp, undoTarget } from "./logic/followup.js";
 import { rosterError, rosterLimit, rosterCount } from "./logic/roster.js";
 import { ACT, QL, TABS } from "./logic/constants.js";
@@ -6,10 +7,11 @@ import { addSub, ensureCourt, removeEv } from "./logic/court.js";
 import { applyDraft, draftRow, draftTotals, makeDraft, rowPts, validateDraft } from "./logic/edit.js";
 import { csvOf, pdfGame } from "./logic/export.js";
 import { fmtMin, maskMin, parseMin, short, today, uid } from "./logic/format.js";
-import { score } from "./logic/stats.js";
+import { doneGames, score } from "./logic/stats.js";
 import { migrate } from "./storage/migrate.js";
 import { applyUpdate } from "./ui/pwa.js";
-import { S, U, gameById, liveGame, player, prefs, save, setData, setPref } from "./state.js";
+import { quarterSumLine } from "./views/acta.js";
+import { S, U, gameById, liveGame, player, prefs, save, setData, setPref, statsSel } from "./state.js";
 import { showTip } from "./ui/chart.js";
 import { exportFile, shareLastFile } from "./ui/export-file.js";
 import { render } from "./ui/layout.js";
@@ -21,15 +23,17 @@ export function onEditInput(el){
   var k = el.getAttribute("data-ed").split(":");
   if(k[0]==="rival" || k[0]==="date" || k[0]==="place") d[k[0]] = el.value;
   else if(k[0]==="opp") d.opp[k[1]] = el.value;
+  else if(k[0]==="us"){ d.us[k[1]] = el.value; d.usTouched = true; }
   else if(k[0]==="p"){ d.p[k[1]][k[2]] = el.value; var c=document.getElementById("ed-pts-"+k[1]); if(c) c.textContent = rowPts(d.p[k[1]]); }
   var t = draftTotals(d), a=document.getElementById("ed-us"), b=document.getElementById("ed-op");
   if(a) a.textContent=t.us; if(b) b.textContent=t.op;
+  var qs=document.getElementById("ed-qsum"); if(qs) qs.outerHTML = quarterSumLine(d);
 }
 
 export function saveEdit(){
   var d = U.draft, g = gameById(d.id), err = document.getElementById("ed-err");
   if(!g) return;
-  var msg = validateDraft(d, player);
+  var msg = validateDraft(d, player, S.team);
   if(msg){ err.textContent = msg; err.scrollIntoView({block:"center"}); return; }
   applyDraft(g, d);
   U.draft=null; U.justFinished=null; save(); render(); window.scrollTo(0,0);
@@ -160,7 +164,7 @@ document.addEventListener("click", function(e){
     case "season": U.season=v; render(); break;
     case "edit-game": var eg=gameById(v); if(eg){ U.draft=makeDraft(eg); U.justFinished=null; render(); window.scrollTo(0,0); } break;
     case "edit-cancel": U.draft=null; U.justFinished=null; render(); window.scrollTo(0,0); break;
-    case "edit-addq": if(U.draft && U.draft.nq<5){ U.draft.nq++; U.draft.opp[U.draft.nq]=0; render(); } break;
+    case "edit-addq": if(U.draft && U.draft.nq<5){ U.draft.nq++; U.draft.opp[U.draft.nq]=0; if(U.draft.us) U.draft.us[U.draft.nq]=0; render(); } break;
     case "edit-addp":
       var sel2=document.getElementById("ed-add"); if(!U.draft || !sel2) return;
       var gl=gameById(U.draft.id); if(U.draft.roster.length >= rosterLimit(gl && gl.friendly)) return;
@@ -182,6 +186,14 @@ document.addEventListener("click", function(e){
     case "modal-cancel": U.modal=null; render(); break;
     case "update-app": applyUpdate(); break;
     case "opts": U.opts = !U.opts; render(); break;
+    case "gsel":
+      var gAll = doneGames(S.games), gCur = statsSel();
+      setPref("statsSel", v==="pick" ? (gCur.mode==="pick" ? gCur : startPick(gAll, gCur)) : {mode:v, noFriendly:!!gCur.noFriendly, picked:gCur.picked||null});
+      render(); break;
+    case "gpick":
+      var pAll = doneGames(S.games), pCur = statsSel();
+      setPref("statsSel", {mode:"pick", noFriendly:!!pCur.noFriendly, picked: v==="all" ? availableGames(pAll, pCur).map(function(x){ return x.id; }) : []});
+      render(); break;
     case "share-file": shareLastFile(); break;
     case "copy":
       var ta=document.getElementById("cp"); if(!ta) return;
@@ -239,6 +251,13 @@ document.addEventListener("change", function(e){
   }
   if(e.target.closest && e.target.closest("#f-game") && e.target.type==="checkbox"){ updateRosterForm(); return; }
   if(e.target.getAttribute && e.target.getAttribute("data-pref")){ setPref(e.target.getAttribute("data-pref"), e.target.checked); return; }
+  if(e.target.getAttribute && e.target.getAttribute("data-gsel")==="noFriendly"){ setPref("statsSel", Object.assign({}, statsSel(), {noFriendly:e.target.checked})); render(); return; }
+  if(e.target.getAttribute && e.target.getAttribute("data-gpick")){
+    var gid = e.target.getAttribute("data-gpick"), cs = statsSel();
+    var pk = Array.isArray(cs.picked) ? cs.picked.slice() : availableGames(doneGames(S.games), cs).map(function(x){ return x.id; });
+    pk = pk.filter(function(x){ return x!==gid; }); if(e.target.checked) pk.push(gid);
+    setPref("statsSel", {mode:"pick", noFriendly:!!cs.noFriendly, picked:pk}); render(); return;
+  }
   if(e.target.id!=="imp") return;
   var file = e.target.files && e.target.files[0]; if(!file) return;
   var rd = new FileReader();
