@@ -1,0 +1,62 @@
+# Construye el APK de Android (Trusted Web Activity) cuando cambia la carpeta android/.
+# El APK NO se publica en ningún sitio público: queda como archivo de la ejecución
+# (Actions → «APK de Android» → CB-Miramar-apk), que solo se descarga iniciando sesión en GitHub.
+name: APK de Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["android/**", ".github/workflows/apk.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Llave de firma: si hay un secreto guardado se usa siempre la misma; si no, se crea una
+      - name: Llave de firma
+        env:
+          KS_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > android/app/firma.keystore
+            P="$KS_PASS"
+          else
+            P="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore android/app/firma.keystore -alias cbmiramar -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=CB Miramar, O=CB Miramar, C=ES"
+          fi
+          echo "::add-mask::$P"
+          { echo "APK_STORE_PASS=$P"; echo "APK_KEY_PASS=$P"; echo "APK_KEY_ALIAS=cbmiramar"; } >> "$GITHUB_ENV"
+
+      - name: Construir APK
+        run: |
+          set +e
+          gradle -p android assembleRelease --no-daemon --stacktrace > gradle.log 2>&1
+          st=$?
+          tail -n 40 gradle.log
+          if [ $st -ne 0 ]; then
+            # Resumen del error en anotaciones
+            grep -E "What went wrong|error:|ERROR|Could not|FAILURE|> " gradle.log | head -n 30 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+            exit $st
+          fi
+          cp android/app/build/outputs/apk/release/app-release.apk CB-Miramar.apk
+          ls -la CB-Miramar.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CB-Miramar-apk
+          path: CB-Miramar.apk
+          retention-days: 90

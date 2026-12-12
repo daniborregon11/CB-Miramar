@@ -44,3 +44,13 @@ guardar(e, "public/icono-512.png", 512)
 guardar(e, "public/icono-adaptable-512.png", 512, fondo=(255, 255, 255, round(255 * 0.30)), escala=0.78)  # blanco, 70 % transparente
 guardar(e, "public/apple-touch-icon.png", 180, fondo=(255, 255, 255, 255), escala=0.86)
 guardar(e, "public/favicon-48.png", 48)
+
+# Iconos del APK de Android (android/app/src/main/res)
+import os
+DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+for d, f in DENS.items():
+    carpeta = "android/app/src/main/res/mipmap-" + d
+    os.makedirs(carpeta, exist_ok=True)
+    guardar(e, carpeta + "/ic_launcher.png", round(48 * f))               # icono clásico: escudo redondo
+    # Icono adaptable (Android 8+): capa delantera de 108 dp; el escudo en la zona segura (66 dp)
+    guardar(e, carpeta + "/ic_launcher_foreground.png", round(108 * f), escala=66 / 108)

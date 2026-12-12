@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oscuro">#17191E</color>
+    <!-- Fondo del icono adaptable: blanco con un 70 % de transparencia -->
+    <color name="icono_fondo">#4DFFFFFF</color>
+</resources>
