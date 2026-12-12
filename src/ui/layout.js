@@ -45,7 +45,8 @@ export function renderTabbar(){
     (U.opts ? '<div class="optmenu"'+nuevo(true,"ask")+' role="dialog" aria-label="Opciones de anotación"><h3>Opciones de anotación</h3>'+
       '<p class="muted small">Ventanas que aparecen tras cada tiro. Si en algún partido van demasiado rápido, desactívalas aquí.</p>'+
       '<label class="chk" for="pref-ast"><input type="checkbox" id="pref-ast" data-pref="askAst"'+(prefs.askAst!==false?' checked':'')+'> Preguntar quién da la asistencia tras una canasta de 2 o 3</label>'+
-      '<label class="chk" for="pref-reb"><input type="checkbox" id="pref-reb" data-pref="askReb"'+(prefs.askReb!==false?' checked':'')+'> Preguntar por el rebote tras un tiro fallado (también tiros libres)</label></div>' : '')+
+      '<label class="chk" for="pref-reb"><input type="checkbox" id="pref-reb" data-pref="askReb"'+(prefs.askReb!==false?' checked':'')+'> Preguntar por el rebote tras un tiro fallado (también tiros libres)</label>'+
+      '<a class="btn sm optprueba" href="./prueba-conexion.html">Probar conexión a internet (prueba)</a></div>' : '')+
     '</div>';
 }
 
