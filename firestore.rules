@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Reglas de seguridad de CB Miramar (se comprueban en el servidor de Firebase).
+// - Cada equipo (teams/{id}) pertenece a la cuenta que lo creó (ownerUid).
+// - Solo el dueño escribe: datos del equipo, partidos y lista de personas con acceso.
+// - Las personas de la lista (members, correos en minúsculas) solo leen, y solo si
+//   Google ha verificado su correo.
+// - Nadie más puede leer nada. Lo que no se permite aquí está prohibido.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isOwner(t) { return signedIn() && request.auth.uid == t.ownerUid; }
+    function isMember(t) {
+      return signedIn() && request.auth.token.email_verified == true && myEmail() in t.members;
+    }
+    function teamData(teamId) { return get(/databases/$(database)/documents/teams/$(teamId)).data; }
+    function validTeam(t) {
+      return t.keys().hasOnly(['name', 'ownerUid', 'ownerEmail', 'members', 'createdAt', 'updatedAt'])
+        && t.name is string && t.name.size() <= 60
+        && t.ownerUid is string
+        && t.members is list && t.members.size() <= 20;
+    }
+
+    match /teams/{teamId} {
+      allow read: if isOwner(resource.data) || isMember(resource.data);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && validTeam(request.resource.data);
+      allow update: if isOwner(resource.data) && request.resource.data.ownerUid == resource.data.ownerUid && validTeam(request.resource.data);
+      allow delete: if isOwner(resource.data);
+
+      // Datos del equipo (data/meta) y un documento por partido (games/{id})
+      match /{col}/{docId} {
+        allow read: if col in ['data', 'games'] && (isOwner(teamData(teamId)) || isMember(teamData(teamId)));
+        allow write: if col in ['data', 'games'] && isOwner(teamData(teamId));
+      }
+    }
+  }
+}

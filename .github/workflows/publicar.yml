@@ -28,6 +28,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # Reglas de seguridad y subida, con el simulador de Firebase (necesita Java)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm run test:rules
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build

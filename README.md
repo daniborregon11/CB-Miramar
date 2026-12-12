@@ -35,6 +35,7 @@ App publicada: https://daniborregon11.github.io/CB-Miramar/
 | `npm run dev` | Abre la app en modo desarrollo |
 | `npm test` | Tests de la lógica |
 | `npm run test:e2e` | Comparación con el prototipo en un navegador automático |
+| `npm run test:rules` | Reglas de seguridad y subida a internet con el simulador de Firebase (necesita Java) |
 | `npm run lint` | Revisa el código en busca de errores |
 | `npm run build` | Genera la versión final en `dist/` |
 
