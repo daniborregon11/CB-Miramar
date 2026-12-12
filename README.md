@@ -15,7 +15,7 @@ App publicada: https://daniborregon11.github.io/CB-Miramar/
 - `src/actions.js`: qué pasa al tocar cada botón, enviar formularios o escribir en el acta.
 - `src/views/`: una pantalla por archivo (`partido`, `jugadores`, `historial`, `ficha`, `acta`, `estadisticas`).
 - `src/ui/`: piezas comunes (`layout` con marcador, pestañas y ventana modal; `banner`, `toast`, `chart`, `export-file`; `pwa`: modo sin conexión y aviso de versión nueva; `wakelock`: pantalla encendida durante el partido).
-- `iconos/`: iconos en SVG (normal y adaptable). `node scripts/iconos.mjs` genera los PNG de `public/`.
+- `iconos/escudo-cbm-original.png`: escudo del club. `python3 scripts/iconos.py` (Pillow) genera los iconos de `public/` (normal, adaptable de Android, Apple y favicon).
 - `vite.config.js`: ficha de la app (manifest) y service worker (vite-plugin-pwa).
 - `src/logic/`: la lógica (cálculo de estadísticas, tendencias, acta, cambios, CSV/PDF, datos de ejemplo). No toca la pantalla.
 - `tests/`: tests de la lógica (Vitest).
