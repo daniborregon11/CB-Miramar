@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 icono-propuesta.png
 capturas/
+firestore-debug.log
+firebase-debug.log
+*-debug.log
