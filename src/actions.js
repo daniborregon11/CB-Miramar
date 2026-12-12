@@ -10,8 +10,9 @@ import { fmtMin, maskMin, parseMin, short, today, uid } from "./logic/format.js"
 import { doneGames, score } from "./logic/stats.js";
 import { migrate } from "./storage/migrate.js";
 import { applyUpdate } from "./ui/pwa.js";
+import { C, addMember, cargaEquipos, clearMsg, disconnectDevice, refreshViewer, removeMember, restoreTeam, signIn, signOut, stopViewing, subirAhora, uploadMyTeam, viewTeam } from "./cloud/cloud.js";
 import { quarterSumLine } from "./views/acta.js";
-import { S, U, gameById, liveGame, player, prefs, save, setData, setPref, statsSel } from "./state.js";
+import { S, U, gameById, liveGame, player, prefs, save, setData, setPref, statsSel, viewerMode } from "./state.js";
 import { showTip } from "./ui/chart.js";
 import { exportFile, shareLastFile } from "./ui/export-file.js";
 import { render } from "./ui/layout.js";
@@ -73,6 +74,36 @@ function answerAsk(choice){
   render();
 }
 
+/* Acciones permitidas en «solo ver» */
+var SOLO_VER = ["tab","open","close","open-h","stats","season","player","player-close","mT","mP","pdf","csv","gsel","gpick","opts","update-app","share-file","modal-ok","modal-cancel","copy","cloud"];
+
+/* Botones de la conexión a internet */
+function accionNube(v){
+  var j = v.indexOf(":"), op = j<0 ? v : v.slice(0,j), arg = j<0 ? "" : v.slice(j+1);
+  clearMsg();
+  if(op==="signin") signIn();
+  else if(op==="signout") signOut();
+  else if(op==="teams") cargaEquipos();
+  else if(op==="upload") uploadMyTeam();
+  else if(op==="push") subirAhora();
+  else if(op==="refresh") refreshViewer(true);
+  else if(op==="view") viewTeam(arg);
+  else if(op==="stopview") stopViewing();
+  else if(op==="restore"){
+    U.opts = false;
+    confirmBox("Recuperar el equipo en esta tablet", "Se sustituirán todos los datos de esta tablet por los que hay en internet, y esta tablet pasará a ser la principal (la anterior dejará de subir). Si aquí tienes algo que no esté subido, exporta antes una copia.", "Recuperar", true, function(){ restoreTeam(arg); });
+    return;
+  }
+  else if(op==="disconnect"){
+    U.opts = false;
+    confirmBox("Dejar de subir desde esta tablet", "Los datos se quedan en esta tablet y en internet, pero los cambios nuevos ya no se subirán. Quien tenga acceso seguirá viendo lo último que se subió.", "Dejar de subir", true, function(){ disconnectDevice(); });
+    return;
+  }
+  else if(op==="addmember"){ var inp = document.getElementById("cloud-email"); if(inp) addMember(inp.value); }
+  else if(op==="rmmember") removeMember(arg);
+  render();
+}
+
 export function setupEvents(){
 window.addEventListener("hashchange", function(){ var h=location.hash.slice(1); if(h==="temporada") h="estadisticas"; if(TABS.indexOf(h)>=0 && h!==U.tab){ U.tab=h; U.game=null; render(); } });
 
@@ -82,6 +113,9 @@ document.addEventListener("click", function(e){
   var b = e.target.closest("[data-do]"); if(!b) return;
   var raw = b.getAttribute("data-do"), i = raw.indexOf(":");
   var k = i<0 ? raw : raw.slice(0,i), v = i<0 ? "" : raw.slice(i+1);
+  // «Solo ver»: solo se permite mirar (nada que cambie los datos)
+  if(viewerMode && SOLO_VER.indexOf(k)<0) return;
+  if(viewerMode && k==="tab" && v!=="historial" && v!=="estadisticas") return;
   var g = liveGame();
   switch(k){
     case "tab": go(v); break;
@@ -185,7 +219,8 @@ document.addEventListener("click", function(e){
     case "modal-ok": var fn = U.modal && U.modal.fn; U.modal=null; if(fn) fn(); save(); render(); break;
     case "modal-cancel": U.modal=null; render(); break;
     case "update-app": applyUpdate(); break;
-    case "opts": U.opts = !U.opts; render(); break;
+    case "opts": U.opts = !U.opts; if(U.opts && C.user && !C.role && C.teams===null) cargaEquipos(); render(); break;
+    case "cloud": accionNube(v); break;
     case "gsel":
       var gAll = doneGames(S.games), gCur = statsSel();
       setPref("statsSel", v==="pick" ? (gCur.mode==="pick" ? gCur : startPick(gAll, gCur)) : {mode:v, noFriendly:!!gCur.noFriendly, picked:gCur.picked||null});

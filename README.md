@@ -20,6 +20,8 @@ App publicada: https://daniborregon11.github.io/CB-Miramar/
 - `src/logic/`: la lógica (cálculo de estadísticas, tendencias, acta, cambios, CSV/PDF, datos de ejemplo). No toca la pantalla.
 - `tests/`: tests de la lógica (Vitest).
 - `tests/e2e/almacenamiento.spec.js`: los datos se conservan al reabrir, migración real desde el prototipo, copia importada y aviso si no se puede guardar.
+- `src/cloud/` y `src/ui/cloudui.js`: conexión a internet con Firebase (opcional). `firestore.rules`: reglas de seguridad.
+- `tests/rules/`: reglas y subida con el simulador de Firebase. `tests/e2e/nube.spec.js`: recorrido completo tablet/móvil/desconocido/tablet nueva.
 - `tests/e2e/preguntas.spec.js`: ventanas de asistencia y rebote, deshacer unido al tiro, ajustes y «Rebotes ofensivos cogidos».
 - `tests/e2e/mejoras.spec.js`: faltas recibidas y máximo de 12 convocados (amistoso sin límite).
 - `tests/e2e/descargas.spec.js`: PDF, CSV y copia idénticos a los del prototipo; aviso con Compartir.

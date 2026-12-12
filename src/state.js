@@ -12,6 +12,10 @@ export var prefs = { askAst: true, askReb: true };
 var store = null;
 var onStorageChange = function(){};
 var lastSave = Promise.resolve(true);
+var afterSave = function(){};
+/* Modo «solo ver» (datos de otro dispositivo descargados de internet): no se guarda nada */
+export var viewerMode = false;
+var localS = null;
 
 /* Arranque: carga de IndexedDB; si está vacío, trae los datos del prototipo
    (si los hay en esta misma web); si tampoco, datos de ejemplo. */
@@ -39,9 +43,11 @@ export async function initData(opts){
 
 /* Guarda en segundo plano. Si falla, se avisa con el banner (como en el prototipo). */
 export function save(){
+  if(viewerMode) return Promise.resolve(true);
   if(!store){ storageOk = false; return Promise.resolve(false); }
   return lastSave = store.save(S).then(function(){
     if(!storageOk){ storageOk = true; onStorageChange(); }
+    afterSave(S);
     return true;
   }, function(){
     if(storageOk){ storageOk = false; onStorageChange(); }
@@ -60,6 +66,15 @@ export function setPref(k, v){
 
 /* Espera a que terminen los guardados pendientes */
 export function flushSaves(){ return lastSave.catch(function(){ return false; }); }
+
+/* Avisar tras cada guardado (la conexión a internet sube los cambios) */
+export function setAfterSave(fn){ afterSave = fn || function(){}; }
+/* Datos de este dispositivo que no son del equipo (conexión a internet) */
+export function getLocalMeta(k){ return store ? store.getMeta(k).catch(function(){ return null; }) : Promise.resolve(null); }
+export function setLocalMeta(k, v){ return store ? store.setMeta(k, v).catch(function(){}) : Promise.resolve(); }
+/* Entrar y salir del modo «solo ver»: los datos propios de este dispositivo se apartan, no se tocan */
+export function enterViewer(d){ if(!viewerMode){ localS = S; viewerMode = true; } S = d; }
+export function exitViewer(){ if(viewerMode){ S = localS; localS = null; viewerMode = false; } }
 
 /* Sustituye todos los datos (al importar una copia) */
 export function setData(d){ S = d; }

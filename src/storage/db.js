@@ -82,5 +82,9 @@ export async function openStore(name){
   async function getPref(){ return (await db.get("meta", "prefs")) || null; }
   async function setPref(p){ await db.put("meta", p, "prefs"); }
 
-  return { load: load, save: save, getPref: getPref, setPref: setPref, close: function(){ db.close(); } };
+  /* Otros datos de este dispositivo (conexión a internet): meta/{clave} */
+  async function getMeta(k){ return (await db.get("meta", "x-" + k)) || null; }
+  async function setMeta(k, v){ if(v == null) await db.delete("meta", "x-" + k); else await db.put("meta", v, "x-" + k); }
+
+  return { load: load, save: save, getPref: getPref, setPref: setPref, getMeta: getMeta, setMeta: setMeta, close: function(){ db.close(); } };
 }

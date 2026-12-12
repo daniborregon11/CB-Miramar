@@ -104,3 +104,25 @@ Cómo trabajo cada cambio:
 4. Te explico cómo probarlo en la tablet. En la app te saldrá **"Hay una versión nueva" → Actualizar**.
 
 Si algún cambio no te gusta, se puede volver a la versión anterior: todo queda guardado en GitHub.
+
+---
+
+## 7. Ver los partidos en otro móvil o tablet (conexión a internet)
+
+Es opcional: si no lo activas, la app funciona igual que siempre, sin internet.
+
+**En la tablet (una vez):**
+1. Borra los datos de ejemplo si aún los tienes.
+2. **Opciones** (abajo a la izquierda) → **Iniciar sesión con Google** → **Subir mi equipo a internet**. Esta tablet pasa a ser la **principal**.
+3. En **Personas con acceso**, escribe el correo de Google de tu segundo entrenador (y el de tu móvil, si es otra cuenta) → **Dar acceso**.
+
+A partir de ahí, cada cambio se sube solo unos segundos después **cuando hay conexión**. Encima de Opciones verás **☁ Al día**, **Pendiente** o **Sin conexión**. Si no hay wifi en el pabellón no pasa nada: se sube al volver a tenerlo.
+
+**En el móvil del segundo entrenador (o el tuyo):**
+1. Abre la dirección de la app en Chrome → **Opciones** → **Iniciar sesión con Google** (con el correo al que diste acceso).
+2. Pulsa **Ver «CB Miramar» (solo ver)**.
+3. Verás **Historial y Estadísticas** (sin poder cambiar nada). Se actualiza sola al abrirla y cada pocos minutos; también hay un botón **Actualizar**.
+
+**Quitar el acceso:** en la tablet, Opciones → Personas con acceso → **Quitar**. Esa persona deja de ver los datos.
+
+**Tablet nueva:** instala la app, Opciones → Iniciar sesión → **Recuperar «CB Miramar» en esta tablet**. La tablet antigua dejará de subir.

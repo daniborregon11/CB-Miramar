@@ -6,8 +6,6 @@ export default defineConfig({
   base: "./",
   server: { host: true },
   preview: { host: true },
-  // Dos páginas: la app y la página de prueba de conexión
-  build: { rollupOptions: { input: { main: "index.html", prueba: "prueba-conexion.html" } } },
   plugins: [
     VitePWA({
       // "prompt": la versión nueva NO se activa sola; la app avisa y el usuario decide cuándo

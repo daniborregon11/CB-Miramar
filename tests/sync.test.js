@@ -102,6 +102,22 @@ describe("motor de subida", () => {
     expect(b.subidas).toHaveLength(0);
     expect(b.teamId).toBe("eq1");
   });
+  it("si otro dispositivo pasa a ser el principal, este se para y no reintenta", async () => {
+    let avisado = false;
+    const timers = [];
+    const sync = createSync({
+      backend: { write: async () => { const e = new Error("Otro dispositivo es ahora el principal de este equipo."); e.code = "replaced"; throw e; } },
+      store: { load: async () => null, save: async () => {} },
+      setTimeout: fn => { timers.push(fn); }, clearTimeout: () => {},
+      onReplaced: () => { avisado = true; },
+    });
+    await sync.init(); await sync.connect("eq1");
+    await sync.push(seed());
+    expect(sync.status.estado).toBe("replaced");
+    expect(avisado).toBe(true);
+    expect(timers).toHaveLength(0);
+  });
+
   it("desconectar deja de subir", async () => {
     const { sync, subidas } = montar();
     await sync.init(); await sync.connect("eq1"); await sync.disconnect();

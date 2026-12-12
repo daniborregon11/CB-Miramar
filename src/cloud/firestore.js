@@ -5,12 +5,21 @@ var LOTE = 450; // Firestore admite hasta 500 operaciones por lote
 export function firestoreBackend(fs, db){
   return {
     /* Sube un diff: datos del equipo, partidos nuevos/cambiados y borrados */
-    write: async function(teamId, d){
+    write: async function(teamId, d, deviceId){
+      // Si otro dispositivo ha pasado a ser el principal, este deja de subir (para no pisarle)
+      if(deviceId){
+        var m = await fs.getDoc(fs.doc(db, "teams", teamId, "data", "meta"));
+        if(m.exists() && m.data().device && m.data().device !== deviceId){
+          var err = new Error("Otro dispositivo es ahora el principal de este equipo."); err.code = "replaced"; throw err;
+        }
+      }
       var ops = [];
       if(d.meta){
-        ops.push(function(b){ b.set(fs.doc(db, "teams", teamId, "data", "meta"), d.meta); });
-        ops.push(function(b){ b.update(fs.doc(db, "teams", teamId), { name: String(d.meta.team || "").slice(0, 60), updatedAt: Date.now() }); });
+        var meta = Object.assign({}, d.meta, deviceId ? { device: deviceId } : {});
+        ops.push(function(b){ b.set(fs.doc(db, "teams", teamId, "data", "meta"), meta); });
       }
+      // La hora de la última subida, para que quien solo ve sepa si hay algo nuevo
+      ops.push(function(b){ b.update(fs.doc(db, "teams", teamId), Object.assign({ updatedAt: Date.now() }, d.meta ? { name: String(d.meta.team || "").slice(0, 60) } : {})); });
       d.put.forEach(function(g){ ops.push(function(b){ b.set(fs.doc(db, "teams", teamId, "games", g.id), g); }); });
       d.del.forEach(function(id){ ops.push(function(b){ b.delete(fs.doc(db, "teams", teamId, "games", id)); }); });
       for(var i=0;i<ops.length;i+=LOTE){
@@ -18,6 +27,10 @@ export function firestoreBackend(fs, db){
         ops.slice(i, i+LOTE).forEach(function(op){ op(b); });
         await b.commit();
       }
+    },
+    /* Este dispositivo pasa a ser el principal del equipo (el anterior dejará de subir) */
+    claim: async function(teamId, deviceId){
+      await fs.setDoc(fs.doc(db, "teams", teamId, "data", "meta"), { device: deviceId }, { merge: true });
     },
     /* Crea un equipo nuevo a nombre de esta cuenta */
     createTeam: async function(user, name){

@@ -287,7 +287,6 @@ td.hi{color:var(--accent);font-weight:600}
 .optmenu h3{margin:0;font-family:var(--font-display);font-size:20px}
 .optmenu .chk{align-items:flex-start;padding:6px 0}
 .optmenu .chk input{flex:0 0 auto;margin-top:2px}
-.optmenu .optprueba{align-self:flex-start;margin-top:4px}
 @media (min-width:900px) and (orientation:landscape){
   .tabbar{flex-direction:column}
   .tabbar nav{flex:0 0 auto;width:100%}
@@ -306,3 +305,29 @@ td.hi{color:var(--accent);font-weight:600}
 .gsel-info{margin:8px 0 0}
 .gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px;margin:10px 0;max-height:280px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px}
 .gpick .chk{font-size:14px}
+/* Conexión a internet */
+.optmenu{max-height:calc(100vh - 40px);overflow-y:auto}
+.cloudsec{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.cloudsec h3{font-size:18px}
+.cloudsec h4{margin:6px 0 0;font-size:14px}
+.cloudsec .btn{align-self:flex-start}
+.cloud-ok{color:var(--good);margin:0}
+.cloud-err{color:var(--bad);margin:0}
+.st-good{color:var(--good)} .st-warn{color:var(--warn)} .st-bad{color:var(--bad)}
+.cloudmem{list-style:none;margin:0;padding:0}
+.cloudmem li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cloudadd{display:flex;gap:6px}
+.cloudadd input{font-size:15px;padding:8px}
+.cloudst{font-size:11px;font-weight:700;text-align:center;padding:6px 4px;color:var(--muted)}
+.cloudst.good{color:var(--good)} .cloudst.warn{color:var(--warn)} .cloudst.bad{color:var(--bad)}
+@media (min-width:900px) and (orientation:landscape){ .tabbar .cloudst{margin-top:auto} .tabbar .cloudst + .optbtn{margin-top:0} }
+/* Los botones del menú Opciones no deben heredar el estilo de las pestañas de la barra */
+.tabbar .optmenu .btn{display:inline-flex;flex-direction:row;align-items:center;gap:6px;padding:10px 14px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--surface)}
+.tabbar .optmenu .btn.sm{padding:6px 10px;font-size:13px}
+.tabbar .optmenu .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabbar .optmenu .btn.danger{color:var(--bad)}
+.tabbar .optmenu .link{display:inline;padding:0;font-size:inherit;color:var(--accent);text-decoration:underline}
+.cloudadd input{flex:1;min-width:0}
+/* «Solo ver» en el móvil: dos pestañas y el estado centrado */
+.tabbar nav.dos{grid-template-columns:repeat(2,1fr)}
+.tabbar .cloudst{align-self:center}

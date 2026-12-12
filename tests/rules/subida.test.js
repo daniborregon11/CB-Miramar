@@ -77,6 +77,38 @@ describe("subir desde la tablet y ver desde otro dispositivo", () => {
     expect(recuperado.team).toBe(S.team);
   });
 
+  it("si una tablet nueva recupera el equipo, la antigua deja de subir", async () => {
+    const antigua = backendDe(DUENO.uid, DUENO.email);
+    const teamId = await antigua.createTeam(DUENO, "CB Miramar");
+    const S = seed();
+    const syncVieja = createSync({ backend: antigua, store: memoria(), deviceId: "tablet-vieja" });
+    await syncVieja.init(); await syncVieja.connect(teamId); await syncVieja.push(S);
+    // la tablet nueva recupera y pasa a ser la principal
+    const nueva = backendDe(DUENO.uid, DUENO.email);
+    const recuperado = await nueva.readTeam(teamId);
+    const syncNueva = createSync({ backend: nueva, store: memoria(), deviceId: "tablet-nueva" });
+    await syncNueva.init(); await syncNueva.connect(teamId); await syncNueva.push(recuperado);
+    expect(syncNueva.status.estado).toBe("ok");
+    // la antigua intenta subir un cambio: se para y no pisa nada
+    S.games[0].rival = "Cambio en la tablet vieja";
+    await syncVieja.push(S);
+    expect(syncVieja.status.estado).toBe("replaced");
+    expect((await nueva.readTeam(teamId)).games[0].rival).not.toBe("Cambio en la tablet vieja");
+  });
+
+  it("cada subida marca la hora en el equipo (para que el móvil sepa si hay algo nuevo)", async () => {
+    const tablet = backendDe(DUENO.uid, DUENO.email);
+    const teamId = await tablet.createTeam(DUENO, "CB Miramar");
+    const sync = createSync({ backend: tablet, store: memoria(), deviceId: "t1" });
+    await sync.init(); await sync.connect(teamId);
+    const S = seed(); await sync.push(S);
+    const t1 = (await tablet.getTeam(teamId)).updatedAt;
+    await new Promise(r => setTimeout(r, 5));
+    S.games[0].events.push({ id: "z", a: "2A", p: S.players[0].id, q: 1, t: 9 });
+    await sync.push(S); // solo cambia un partido
+    expect((await tablet.getTeam(teamId)).updatedAt).toBeGreaterThan(t1);
+  });
+
   it("dos equipos de entrenadores distintos no se mezclan", async () => {
     const yo = backendDe(DUENO.uid, DUENO.email), companero = backendDe("otro", "otro@gmail.com");
     const mio = await yo.createTeam(DUENO, "CB Miramar");

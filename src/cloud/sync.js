@@ -31,7 +31,8 @@ export function isEmptyDiff(d){ return !d.meta && !d.put.length && !d.del.length
 
 /* Motor de subida.
    backend.write(teamId, diff) sube un diff; store.load()/store.save(estado) guardan en la tablet
-   {teamId, pushed}; onStatus(estado) avisa a la pantalla: off | ok | pending | uploading | error. */
+   {teamId, pushed}; onStatus(estado) avisa a la pantalla: off | ok | pending | uploading | error | replaced.
+   deviceId identifica a este dispositivo; si otro pasa a ser el principal, se para (onReplaced). */
 export function createSync(opts){
   var backend = opts.backend, store = opts.store, onStatus = opts.onStatus || function(){};
   var setTimer = opts.setTimeout || setTimeout, clearTimer = opts.clearTimeout || clearTimeout;
@@ -45,8 +46,10 @@ export function createSync(opts){
     emit({ estado: state.teamId ? "pending" : "off" });
     return state;
   }
+  /* Este dispositivo pasa a ser el principal del equipo: se reclama y lo sube todo la primera vez */
   async function connect(teamId){
-    state = { teamId: teamId, pushed: null }; // lo sube todo la primera vez
+    if(backend.claim && opts.deviceId) await backend.claim(teamId, opts.deviceId);
+    state = { teamId: teamId, pushed: null };
     await store.save(state);
   }
   async function disconnect(){
@@ -70,12 +73,17 @@ export function createSync(opts){
         var n = d.put.length + d.del.length + (d.meta ? 1 : 0);
         emit({ estado: "uploading", pendientes: n });
         try{
-          await backend.write(state.teamId, d);
+          await backend.write(state.teamId, d, opts.deviceId);
           state = { teamId: state.teamId, pushed: d.next };
           await store.save(state);
           intento = 0;
           emit({ estado: "ok", pendientes: 0, ultima: opts.now ? opts.now() : Date.now(), error: null });
         }catch(e){
+          if(e && e.code === "replaced"){
+            emit({ estado: "replaced", pendientes: 0, error: e.message });
+            if(opts.onReplaced) opts.onReplaced();
+            break;
+          }
           intento++;
           emit({ estado: offline() ? "pending" : "error", pendientes: n, error: String(e && e.message || e) });
           // Reintento con espera creciente (5 s, 10 s, 20 s… hasta 5 min)
