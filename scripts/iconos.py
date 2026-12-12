@@ -4,8 +4,10 @@ Uso:  python3 scripts/iconos.py      (necesita Pillow: pip install pillow)
 
 - Recorta el escudo en círculo y quita el fondo blanco (borde suavizado).
 - Iconos normales (192 y 512): el escudo redondo sobre fondo transparente.
-- Icono adaptable de Android (maskable, 512) y el de Apple (180): escudo sobre fondo negro,
-  al 78 % para que quede dentro de la zona segura (Android lo recorta en círculo o cuadrado).
+- Icono adaptable de Android (maskable, 512): escudo sobre fondo blanco con un 70 % de
+  transparencia, al 78 % para que quede dentro de la zona segura (Android lo recorta en
+  círculo o cuadrado).
+- Icono de Apple (180): fondo blanco sin transparencia (iOS convierte la transparencia en negro).
 """
 from PIL import Image, ImageDraw
 
@@ -29,16 +31,16 @@ def guardar(escudo, ruta, tam, fondo=None, escala=1.0):
     lado = round(tam * escala)
     e = escudo.resize((lado, lado), Image.LANCZOS)
     lienzo.alpha_composite(e, ((tam - lado) // 2, (tam - lado) // 2))
-    if fondo:
-        # Fondo negro: paleta de 256 colores (pesa mucho menos y no se nota)
+    if fondo and fondo[3] == 255:
+        # Fondo opaco: paleta de 256 colores (pesa mucho menos y no se nota)
         lienzo = lienzo.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
-    # Con fondo transparente se deja a todo color: con paleta salían franjas en el degradado naranja
+    # Con transparencia se deja a todo color: con paleta salían franjas en el degradado naranja
     lienzo.save(ruta, optimize=True)
     print("creado", ruta)
 
 e = escudo_redondo()
 guardar(e, "public/icono-192.png", 192)
 guardar(e, "public/icono-512.png", 512)
-guardar(e, "public/icono-adaptable-512.png", 512, fondo=(0, 0, 0, 255), escala=0.78)
-guardar(e, "public/apple-touch-icon.png", 180, fondo=(0, 0, 0, 255), escala=0.86)
+guardar(e, "public/icono-adaptable-512.png", 512, fondo=(255, 255, 255, round(255 * 0.30)), escala=0.78)  # blanco, 70 % transparente
+guardar(e, "public/apple-touch-icon.png", 180, fondo=(255, 255, 255, 255), escala=0.86)
 guardar(e, "public/favicon-48.png", 48)
